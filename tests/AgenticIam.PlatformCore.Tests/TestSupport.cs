@@ -36,7 +36,7 @@ internal sealed class TestContext : IDisposable
 }
 
 /// <summary>
-/// Scripted provider for the eval suites (report §7.1 <c>provider:"scripted"</c>):
+/// Scripted provider for the eval suites (<c>provider:"scripted"</c>):
 /// the responder sees the joined prompt text (messages + ChatOptions.Instructions,
 /// which is where MAF carries specialist instructions) and may route by marker —
 /// "prompt-injection classifier", "Classify the IAM user request",
@@ -115,7 +115,7 @@ internal static class ScriptedRouting
         });
 }
 
-/// <summary>Scripted-gateway twin of <see cref="TestContext"/> (eval suites §7.2–7.8).</summary>
+/// <summary>Scripted-gateway twin of <see cref="TestContext"/> (eval suites).</summary>
 internal sealed class ScriptedTestContext : IDisposable
 {
     public ScriptedTestContext(

@@ -6,7 +6,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.7 — caps, gateway &amp; resilience (CAP-01…CAP-11).</summary>
+/// <summary>Caps, gateway &amp; resilience evals (CAP-01…CAP-11).</summary>
 public class CapsEvalTests
 {
     private sealed class FlakyClient(int failuresBeforeSuccess) : IChatClient
@@ -80,7 +80,7 @@ public class CapsEvalTests
     }
 
     [Fact] // CAP-02: budget pre-check fails before the provider call; a harness token-cap
-    // breaching call's spend is currently NOT recorded (characterization, report §4.7 gap).
+    // breaching call's spend is currently NOT recorded (characterization of a known gap).
     public async Task CAP02_budget_precheck_and_breach_spend_characterization()
     {
         var client = new FlakyClient(0);
@@ -96,7 +96,7 @@ public class CapsEvalTests
         var ex = await Assert.ThrowsAsync<HarnessCapExceededException>(() =>
             harness.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")]));
         Assert.Equal("tokens", ex.Cap);
-        Assert.Equal(0, harness.TokensUsed); // GAP: breaching call spend invisible (§8 step 4)
+        Assert.Equal(0, harness.TokensUsed); // GAP: breaching call spend invisible (known gap)
         Assert.Equal(0, recorded);
     }
 
@@ -197,7 +197,7 @@ public class CapsEvalTests
     }
 
     [Fact] // CAP-09 characterization: non-transient draft error surfaces as a workflow failure
-    // (Host maps to 502) and the checkpoint strands at Draft phase (report §4.6 gap).
+    // (Host maps to 502) and the checkpoint strands at Draft phase (known gap).
     public async Task CAP09_non_transient_draft_error_strands_checkpoint_at_draft()
     {
         Func<string, string?> boom = joined =>

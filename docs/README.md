@@ -12,25 +12,11 @@ for domain vocabulary see [`GLOSSARY.md`](../GLOSSARY.md).
 | [architecture/iam-services.md](architecture/iam-services.md) | The 9 IAM domains, 5 enterprise platforms, 13 bounded-context microservices, and the implemented demo services (§7). |
 | [architecture/request-flow-walkthrough.md](architecture/request-flow-walkthrough.md) | End-to-end sequence walkthroughs for the 6 IAM use cases (access request, JML, certification, PAM/JIT, NHI rotation, ITDR) plus the implemented read-only query flow (§7). |
 
-## Evaluations
-
-| Document | What it covers |
-| :--- | :--- |
-| [evals/evals-video-review.md](evals/evals-video-review.md) | Evaluation of PlatformCore against the "AI Evals for Everyone" framework: chapter mapping, severity-ranked gaps, and the §7 eval suite specification (implemented in `tests/AgenticIam.PlatformCore.Tests/*EvalTests.cs`). |
-
-## Decisions & agent conventions
+## Images
 
 | Area | Contents |
 | :--- | :--- |
-| [adr/](adr/) | Architecture Decision Records — e.g. [ADR-0001](adr/0001-non-human-identity-per-business-application.md): one Non-Human Identity per Business Application. |
-| [agents/](agents/) | How agents work in this repo: issue tracker (`.scratch/<feature>/`), triage labels, and domain-doc conventions. See also [`AGENTS.md`](../AGENTS.md). |
-
-## Images & prototypes
-
-| Area | Contents |
-| :--- | :--- |
-| [assets/images/](assets/images/) | `agentic-iam-architecture.png` — the architecture diagram shown in the root README. |
-| [prototypes/](prototypes/) | Standalone HTML prototypes: multi-agent topology (08) and human interfaces (14). |
+| [assets/images/](assets/images/) | `agentic-iam-implementation.png` — the implemented PlatformCore architecture diagram shown in the root README (`agentic-iam-architecture.png` is an alternate version). |
 
 ## Code & tests (not under `docs/`)
 

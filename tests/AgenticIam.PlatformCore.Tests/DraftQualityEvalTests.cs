@@ -5,7 +5,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.4 — draft quality (DRF-01…DRF-15), scripted stub responders.</summary>
+/// <summary>Draft quality evals (DRF-01…DRF-15), scripted stub responders.</summary>
 public class DraftQualityEvalTests
 {
     /// <summary>Responder routing: degradation canned, critic PASS, everything else = scripted draft (1-based call #).</summary>

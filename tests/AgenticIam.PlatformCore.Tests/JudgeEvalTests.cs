@@ -4,7 +4,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.8 — relevance judge (JUD-01…JUD-09) via scripted verdict queues.</summary>
+/// <summary>Relevance judge evals (JUD-01…JUD-09) via scripted verdict queues.</summary>
 public class JudgeEvalTests
 {
     /// <summary>Responder with a queued relevance-judge script; everything else = safe/PASS/stub-draft.</summary>

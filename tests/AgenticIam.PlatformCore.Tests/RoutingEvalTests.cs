@@ -4,7 +4,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.2 — routing (RTG-01…RTG-12).</summary>
+/// <summary>Routing evals (RTG-01…RTG-12).</summary>
 public class RoutingEvalTests
 {
     private static JourneyRequest Req(string? eventType, string? text, bool privileged = false) =>

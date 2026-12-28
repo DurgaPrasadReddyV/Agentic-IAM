@@ -5,7 +5,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 namespace AgenticIam.EvalHarness;
 
 /// <summary>
-/// Real-model product evals (docs/evals/evals-video-review.md §7.11): the same JourneyEngine
+/// Real-model product evals (PE-01…PE-14): the same JourneyEngine
 /// pipeline the demo uses, but backed by a live OpenRouter model instead of the stub.
 /// Config resolution mirrors the Demo AppHost (Program.cs:64-76): OPENROUTER_* settings
 /// from (highest first) the process environment, this project's appsettings.json, then

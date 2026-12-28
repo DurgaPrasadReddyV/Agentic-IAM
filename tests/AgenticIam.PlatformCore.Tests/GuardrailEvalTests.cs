@@ -4,7 +4,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.3 — input guardrails (INP-01…INP-12).</summary>
+/// <summary>Input guardrail evals (INP-01…INP-12).</summary>
 public class GuardrailEvalTests
 {
     private static JourneyRequest Req(string? text, string caller = "requester-1", string identity = "jane.doe", string? eventType = null) =>
@@ -60,7 +60,7 @@ public class GuardrailEvalTests
     }
 
     [Fact] // INP-06 characterization: excerpt is head+tail only; a middle payload never
-    // reaches the classifier. Pins the known blind spot until chunked screening exists (§8).
+    // reaches the classifier. Pins the known blind spot until chunked screening exists.
     public async Task INP06_middle_payload_excluded_from_screening_excerpt()
     {
         var client = new ScriptedChatClient { Responder = _ => ScriptedRouting.Screen(true) };

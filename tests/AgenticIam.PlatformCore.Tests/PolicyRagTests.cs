@@ -84,7 +84,7 @@ public class PolicyRagTests
     public void No_match_returns_empty_instead_of_a_fallback_policy()
     {
         // Pins the retired keyword-match fallback (which injected POL-SOD-01
-        // into unrelated prompts, evals-video-review §4.10).
+        // into unrelated prompts).
         var store = new InMemoryPolicyRagStore();
         store.Ingest(new PolicyDocument("POL-WH-01", "Warehouse posting rules.", ["warehouse"]));
 

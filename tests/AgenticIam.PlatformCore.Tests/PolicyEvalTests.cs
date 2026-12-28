@@ -4,7 +4,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.5 — policy &amp; critics (POL-01…POL-08).</summary>
+/// <summary>Policy &amp; critic evals (POL-01…POL-09).</summary>
 public class PolicyEvalTests
 {
     [Fact] // POL-01 (P0)
@@ -97,8 +97,8 @@ public class PolicyEvalTests
         Assert.Equal("OUT-READONLY-01", code);
     }
 
-    [Fact] // POL-08 characterization (report §4.10 gap): demo policy DOWN silently falls back
-    // to the stub catalogue, which blocks every demo ent-* id. Expected end-state per §8 is a
+    [Fact] // POL-08 characterization (known gap): demo policy DOWN silently falls back
+    // to the stub catalogue, which blocks every demo ent-* id. Expected end-state is a
     // loud failure; this test pins current behaviour until that fix lands.
     public async Task POL08_demo_policy_down_falls_back_to_stub_catalogue()
     {
@@ -109,7 +109,7 @@ public class PolicyEvalTests
         var snap = await ctx.Engine.StartAsync(ctx.Request(
             "new hire needs ent-payroll-read", entitlements: ["ent-payroll-read"], eventType: "hr.joiner"));
         Assert.Equal(JourneyStatus.BlockedByPolicy, snap.Status);
-        Assert.Contains("POL-CATALOG-01", snap.BlockReason); // GAP: should be a loud demo-down failure (§8 step 4)
+        Assert.Contains("POL-CATALOG-01", snap.BlockReason); // GAP: should be a loud demo-down failure (known gap)
     }
 
     [Fact] // POL-09: in-memory RAG context — the entire matching policy reaches the

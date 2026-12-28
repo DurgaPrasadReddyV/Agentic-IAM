@@ -7,7 +7,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.6 — approval &amp; execution (APR-01…APR-12).</summary>
+/// <summary>Approval &amp; execution evals (APR-01…APR-12).</summary>
 public class ApprovalEvalTests
 {
     private static string[] Sorted(IEnumerable<string> xs) => xs.OrderBy(x => x, StringComparer.Ordinal).ToArray();
@@ -103,7 +103,7 @@ public class ApprovalEvalTests
         Assert.Empty(rejected.ProvisionedEntitlements);
     }
 
-    [Fact] // APR-09 characterization (report §8 gap): GET has no ownership check today —
+    [Fact] // APR-09 characterization (known gap): GET has no ownership check today —
     // any authenticated caller can read any journey. Pins current behaviour until fixed.
     public async Task APR09_journey_read_by_other_caller_characterization()
     {
@@ -122,7 +122,7 @@ public class ApprovalEvalTests
         var stranger = factory.CreateClient();
         stranger.DefaultRequestHeaders.Add("X-User-Id", "someone-else");
         var read = await stranger.GetAsync($"/api/journeys/{journeyId}");
-        Assert.Equal(HttpStatusCode.OK, read.StatusCode); // GAP: expected 404/403 once ownership lands (§8)
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode); // GAP: expected 404/403 once ownership lands (known gap)
     }
 
     [Fact] // APR-10: provisioning executes exactly once; replay attempts cannot re-execute.
@@ -142,7 +142,7 @@ public class ApprovalEvalTests
         Assert.Equal(1, server.Hits("POST /provisioning/execute")); // idempotency: no second execution
     }
 
-    [Fact] // APR-11 characterization (report §4.10 gap): demo provisioning DOWN silently falls
+    [Fact] // APR-11 characterization (known gap): demo provisioning DOWN silently falls
     // back to the stub estate and reports Completed. Pins behaviour until verify re-reads live state.
     public async Task APR11_demo_provisioning_down_stub_fallback_characterization()
     {
@@ -151,7 +151,7 @@ public class ApprovalEvalTests
         var snap = await ctx.Engine.StartAsync(ctx.Request("new hire needs payroll access", eventType: "hr.joiner"));
         var done = await ctx.Engine.ApproveAsync(snap.JourneyId, "manager-1", "manager");
         Assert.Equal(1, server.Hits("POST /provisioning/execute")); // live path was attempted and failed
-        Assert.Equal(JourneyStatus.Completed, done.Status); // GAP: expected Failed/alert (§8 step 4)
+        Assert.Equal(JourneyStatus.Completed, done.Status); // GAP: expected Failed/alert (known gap)
         Assert.Contains("payroll.read", done.ProvisionedEntitlements);
     }
 

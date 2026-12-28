@@ -32,7 +32,7 @@ This repository provides a complete blueprint for designing and operating an **A
 
 ### Redesigned Architecture Diagram
 
-![Agentic IAM Architecture](docs/assets/images/agentic-iam-architecture.png)
+![Agentic IAM — Implemented PlatformCore Architecture](docs/assets/images/agentic-iam-implementation.png)
 
 ### High-Level System Blueprint (GitHub-Native Mermaid)
 
@@ -151,8 +151,6 @@ Extends governance beyond human users to service accounts, workloads, API keys, 
 | **[`docs/architecture/iam-services.md`](docs/architecture/iam-services.md)** | 🏛️ | Complete mapping of the 9 major IAM functional domains, 5 enterprise platforms, mature capabilities (CIAM, B2B, DID, ITDR, Policy-as-Code), and the 13 bounded-context IAM microservices. |
 | **[`docs/architecture/request-flow-walkthrough.md`](docs/architecture/request-flow-walkthrough.md)** | 🔎 | End-to-end Mermaid sequence diagrams and step-by-step traces for all **6 Agentic IAM use cases** (Access Request, JML, Access Certification, PAM/JIT, NHI Rotation, and ITDR), plus the implemented **read-only identity query** flow and per-flow notes on what PlatformCore actually implements today. |
 | **[`GLOSSARY.md`](GLOSSARY.md)** | 📖 | Domain vocabulary (Identity, Account, Entitlement, Business Role, Access Request, Provisioning, Certification, Non-Human Identity, Business Application, Accountable Owner Link) plus PlatformCore terms (Journey, Specialist Agent, Draft Plan, critics, Model Gateway, Harness Caps, Demo Service, Seed Cast). |
-| **[`docs/adr/0001-non-human-identity-per-business-application.md`](docs/adr/0001-non-human-identity-per-business-application.md)** | 🧭 | ADR-0001: one Non-Human Identity per Business Application, owned via a human Accountable Owner Link (implemented in the Machine Identity demo service). |
-| **[`docs/evals/evals-video-review.md`](docs/evals/evals-video-review.md)** | 🧪 | Evaluation of PlatformCore against the "AI Evals for Everyone" video framework (transcript in `.scratch/video-eval/`): chapter-by-chapter mapping, verified test/eval runs, severity-ranked gaps, and the complete 83-case eval suite (routing, guardrails, draft/policy, approval, caps, judges, calibration, production monitoring) — implemented in `tests/AgenticIam.PlatformCore.Tests/*EvalTests.cs`. |
 
 ---
 
@@ -162,26 +160,21 @@ Extends governance beyond human users to service accounts, workloads, API keys, 
 agentic-iam/
 ├── .gitignore                                       # Ignores (among others) the AppHost appsettings.json that may hold the OpenRouter key
 ├── AgenticIam.slnx                                  # Solution: all src/ projects + PlatformCore tests
-├── AGENTS.md                                        # Agent-skill pointers (issue tracker, triage labels, domain docs)
+├── AGENTS.md                                        # Agent conventions (issue tracker, triage labels, domain vocabulary)
 ├── GLOSSARY.md                                      # Domain + PlatformCore vocabulary
 ├── README.md                                        # Root overview, badges, diagrams, flows & index
 ├── aspire.config.json                               # Aspire config pointing at the Demo AppHost (git-ignored)
 ├── run-demo.ps1                                     # Standalone demo launcher (one window per service/chat; -SkipChat)
 ├── LICENSE                                          # Repository license
-├── docs/                                            # All documentation, images & prototypes (start at docs/README.md)
+├── docs/                                            # All documentation & images (start at docs/README.md)
 │   ├── README.md                                    # Documentation map
 │   ├── architecture/
 │   │   ├── architecture.md                          # Agentic platform deep dive + implemented PlatformCore map (§6)
 │   │   ├── iam-services.md                          # 9 domains, 5 platforms, 13 IAM microservices + implemented demo services (§7)
 │   │   └── request-flow-walkthrough.md            # 6 reference sequence diagrams + implemented read-only query (§7)
-│   ├── evals/
-│   │   └── evals-video-review.md                  # "AI Evals for Everyone" review + §7 eval suite (implemented in tests/)
-│   ├── assets/images/
-│   │   └── agentic-iam-architecture.png           # Architecture diagram
-│   ├── prototypes/                                # HTML prototypes (multi-agent topology, human interfaces)
-│   ├── adr/
-│   │   └── 0001-non-human-identity-per-business-application.md
-│   └── agents/                                    # Issue-tracker / triage-label / domain-doc conventions for agents
+│   └── assets/images/
+│       ├── agentic-iam-implementation.png           # Implemented PlatformCore architecture diagram (shown above)
+│       └── agentic-iam-architecture.png             # Alternate architecture diagram version
 ├── src/
 │   ├── AgenticIam.PlatformCore/                     # Production core library: Domain, Routing (intent router),
 │   │                                                #   ContextBuilder + PolicyRag (in-memory RAG store), Specialists (6), Workflow (MAF graph),
@@ -296,7 +289,7 @@ dotnet test tests\AgenticIam.PlatformCore.Tests\AgenticIam.PlatformCore.Tests.cs
 dotnet run --project src\AgenticIam.EvalHarness\AgenticIam.EvalHarness.csproj   # optional: checkpoint root path as arg
 ```
 
-The xUnit suite covers the JourneyEngine lifecycle (approval pause → approve/bind/expiry/single-use → provision → verify, rejection, deterministic leaver with zero model calls, cap degradation, checkpoint resume in a fresh engine, definition-version mismatch), the ModelGateway + harness caps (retries only for idempotent reads, circuit breaker, per-journey budget, structured-output validation, per-journey/agent usage), routing/context (`RouterAndContextTests`, `PolicyRagTests` — in-memory RAG whole-policy retrieval), golden scenarios + tracing hygiene (tags never carry prompt content), and the Host over HTTP (health, 401/422/429, pause→approve→complete). `AgenticIam.EvalHarness` runs the same 7 golden scenarios (`joiner-happy-path`, `privileged-sod-block-never-reaches-approval`, `privileged-requires-iam-admin-approval`, `leaver-deterministic-zero-model-calls`, `cap-exhaustion-degrades-to-human-review`, `approval-expiry-forces-reapproval`, `checkpoint-resume-across-engine-instances`) against a fresh engine + stub gateway per scenario and exits non-zero on any failure. Real-model product evals (PE-01…PE-14 through the full pipeline): `dotnet run --project src\AgenticIam.EvalHarness -- --real [--runs N] [--case PE-xx]` — config mirrors the AppHost (`OPENROUTER_*` env, else `src/AgenticIam.EvalHarness/appsettings.json`, else the AppHost appsettings, so the demo key/model e.g. `nvidia/nemotron-3.5-super-vl:free` is picked up unchanged; verified 2026-12-28: 14/14 on nemotron — see [`docs/evals/evals-video-review.md`](docs/evals/evals-video-review.md) for run history and fixes). The suite also includes the eval suite from [`docs/evals/evals-video-review.md`](docs/evals/evals-video-review.md) §7 (`*EvalTests.cs`: RTG/INP/DRF/POL/JUD/APR/CAP/OBS, scripted-provider + fake-demo-server backed; 84 cases incl. POL-09 for RAG policy context) — **155/155 tests pass, verified 2026-12-28**. Residual caveat: `GatewayHttpTests` still exercises the Host with its always-wired `DemoServiceClient` fixed-port fallbacks, so a concurrently running demo estate can perturb the HTTP lifecycle test; point the test factory at dead ports to isolate it fully.
+The xUnit suite covers the JourneyEngine lifecycle (approval pause → approve/bind/expiry/single-use → provision → verify, rejection, deterministic leaver with zero model calls, cap degradation, checkpoint resume in a fresh engine, definition-version mismatch), the ModelGateway + harness caps (retries only for idempotent reads, circuit breaker, per-journey budget, structured-output validation, per-journey/agent usage), routing/context (`RouterAndContextTests`, `PolicyRagTests` — in-memory RAG whole-policy retrieval), golden scenarios + tracing hygiene (tags never carry prompt content), and the Host over HTTP (health, 401/422/429, pause→approve→complete). `AgenticIam.EvalHarness` runs the same 7 golden scenarios (`joiner-happy-path`, `privileged-sod-block-never-reaches-approval`, `privileged-requires-iam-admin-approval`, `leaver-deterministic-zero-model-calls`, `cap-exhaustion-degrades-to-human-review`, `approval-expiry-forces-reapproval`, `checkpoint-resume-across-engine-instances`) against a fresh engine + stub gateway per scenario and exits non-zero on any failure. Real-model product evals (PE-01…PE-14 through the full pipeline): `dotnet run --project src\AgenticIam.EvalHarness -- --real [--runs N] [--case PE-xx]` — config mirrors the AppHost (`OPENROUTER_*` env, else `src/AgenticIam.EvalHarness/appsettings.json`, else the AppHost appsettings, so the demo key/model e.g. `nvidia/nemotron-3.5-super-vl:free` is picked up unchanged; verified 2026-12-28: 14/14 on nemotron). The suite also includes the eval suites (`*EvalTests.cs`: RTG/INP/DRF/POL/JUD/APR/CAP/OBS, scripted-provider + fake-demo-server backed; 84 cases incl. POL-09 for RAG policy context) — **155/155 tests pass, verified 2026-12-28**. Residual caveat: `GatewayHttpTests` still exercises the Host with its always-wired `DemoServiceClient` fixed-port fallbacks, so a concurrently running demo estate can perturb the HTTP lifecycle test; point the test factory at dead ports to isolate it fully.
 
 ---
 

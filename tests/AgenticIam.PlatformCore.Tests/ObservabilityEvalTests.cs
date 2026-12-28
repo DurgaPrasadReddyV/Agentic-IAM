@@ -7,7 +7,7 @@ using JourneyStatus = AgenticIam.PlatformCore.JourneyStatus;
 
 namespace AgenticIam.PlatformCore.Tests;
 
-/// <summary>Eval suite §7.12 — trace/observability (OBS-01…OBS-04).</summary>
+/// <summary>Trace/observability evals (OBS-01…OBS-04).</summary>
 public class ObservabilityEvalTests
 {
     private static (ActivityListener Listener, List<Activity> Stopped) Listen()
@@ -78,7 +78,7 @@ public class ObservabilityEvalTests
         Assert.Contains("http", body.ToLowerInvariant()); // ASP.NET Core Prometheus metrics present
     }
 
-    [Fact] // OBS-04 characterization (report §8 gap): PlatformCore's audit trail is the local
+    [Fact] // OBS-04 characterization (known gap): PlatformCore's audit trail is the local
     // checkpointed journey JSON; it does NOT append to the demo AuditRisk hash-chain.
     public async Task OBS04_checkpoint_json_is_local_audit_trail()
     {
@@ -92,6 +92,6 @@ public class ObservabilityEvalTests
             .EnumerateArray().Select(e => e.GetProperty("Type").GetString()).ToList();
         Assert.Contains("journey.received", eventTypes);
         Assert.Contains("approval.pending", eventTypes);
-        // GAP: no /audit/events append occurs (§8 step 5) — nothing to assert against a live AuditRisk here.
+        // GAP: no /audit/events append occurs (known gap) — nothing to assert against a live AuditRisk here.
     }
 }
