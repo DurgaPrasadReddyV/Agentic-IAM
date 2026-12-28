@@ -1,0 +1,149 @@
+@page "/"
+@rendermode InteractiveServer
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inject IHttpClientFactory HttpClientFactory
+@implements IDisposable
+
+<PageTitle>Agentic IAM — Demo Dashboard</PageTitle>
+
+<h1>Agentic IAM — local demo states</h1>
+<div class="sub">
+    Polls every Demo Service <code>/state</code> ·
+    <label><input type="checkbox" @bind="autoRefresh" /> auto-refresh (3s)</label> ·
+    <button @onclick="RefreshAsync">Refresh now</button> <span>@updatedAt</span>
+</div>
+
+<div id="grid">
+    @foreach (var state in _states)
+    {
+        var svc = state.Svc;
+        <div class="card">
+            <div class="head">
+                <span class="dot @(state.Online ? "ok" : state.Error is null ? "" : "down")"></span>
+                @svc.Name <span class="port">localhost:@svc.Port</span>
+            </div>
+            @if (state.Online && state.State is not null)
+            {
+                <div class="counts">
+                    @foreach (var (key, value) in state.State)
+                    {
+                        @if (value is JsonArray arr)
+                        {
+                            <div><b>@key</b>: @arr.Count</div>
+                        }
+                        else if (value is JsonObject obj)
+                        {
+                            <div><b>@key</b>: @obj.Count keys</div>
+                        }
+                    }
+                </div>
+                @foreach (var (key, value) in state.State)
+                {
+                    @if (value is JsonArray rows && rows.Count > 0 && rows[0] is JsonObject)
+                    {
+                        var keys = ((JsonObject)rows[0]!).Select(kv => kv.Key).Take(4).ToList();
+                        <table>
+                            <tr>@foreach (var k in keys) { <th>@k</th> }</tr>
+                            @foreach (var row in rows.Take(6))
+                            {
+                                var obj = (JsonObject)row!;
+                                <tr>@foreach (var k in keys) { <td>@Trunc(obj[k]?.ToString(), 40)</td> }</tr>
+                            }
+                        </table>
+                    }
+                }
+                <details>
+                    <summary>full /state JSON</summary>
+                    <pre>@Trunc(JsonSerializer.Serialize(state.State, new JsonSerializerOptions { WriteIndented = true }), 6000)</pre>
+                </details>
+            }
+            else if (state.Error is not null)
+            {
+                <div class="err">unreachable — @state.Error</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private sealed record Svc(string Name, int Port);
+
+    private sealed class ServiceState
+    {
+        public required Svc Svc { get; init; }
+        public bool Online { get; set; }
+        public string? Error { get; set; }
+        public JsonObject? State { get; set; }
+    }
+
+    private static readonly Svc[] Services =
+    [
+        new("Identity", 5101), new("Lifecycle", 5102), new("Application Catalog", 5103), new("Entitlement Catalog", 5104),
+        new("Policy", 5105), new("Access Request", 5106), new("Approval", 5107), new("Provisioning", 5108),
+        new("Connectors", 5109), new("Certification", 5110), new("Reconciliation", 5111), new("Audit + Risk", 5112),
+        new("PAM", 5113), new("Machine Identity", 5114),
+    ];
+
+    private readonly List<ServiceState> _states = Services.Select(s => new ServiceState { Svc = s }).ToList();
+    private bool autoRefresh = true;
+    private string updatedAt = "";
+    private CancellationTokenSource? _cts;
+    private PeriodicTimer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cts = new CancellationTokenSource();
+        await RefreshAsync();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _ = LoopAsync();
+    }
+
+    private async Task LoopAsync()
+    {
+        try
+        {
+            while (await _timer!.WaitForNextTickAsync(_cts!.Token))
+            {
+                if (autoRefresh) await RefreshAsync();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RefreshAsync()
+    {
+        var client = HttpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(2);
+        foreach (var state in _states)
+        {
+            try
+            {
+                var text = await client.GetStringAsync($"http://localhost:{state.Svc.Port}/state");
+                state.State = JsonNode.Parse(text) as JsonObject;
+                state.Online = state.State is not null;
+                state.Error = state.Online ? null : "unexpected /state shape";
+            }
+            catch (Exception ex)
+            {
+                state.Online = false;
+                state.State = null;
+                state.Error = ex.Message;
+            }
+        }
+        updatedAt = "updated " + DateTime.Now.ToLongTimeString();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string Trunc(string? value, int max)
+    {
+        var s = value ?? "";
+        return s.Length <= max ? s : s[..max];
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+        _cts?.Dispose();
+    }
+}

@@ -1,0 +1,263 @@
+<!doctype html>
+<!-- THROWAWAY PROTOTYPE — "Three variants of the Agentic IAM human workspace (approval-first),
+     switchable via ?variant=A|B|C, sub-shape B: new page, no host app exists yet."
+     Wayfinder ticket: Human interfaces prototype (.scratch/agentic-iam/issues/14-...).
+     Never ship this file; the build ticket rewrites the winning variant properly. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE — Agentic IAM workspace variants</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background:#f3f4f1; color:#1e2420; }
+  .tag { background:#7c3aed; color:#fff; font-size:.68rem; font-family:ui-monospace,monospace; padding:.12rem .45rem; border-radius:3px; }
+  button { cursor:pointer; font-family:inherit; }
+  .btn { border:1px solid #b9beb6; background:#fff; border-radius:6px; padding:.42rem .85rem; font-size:.88rem; }
+  .btn:hover { background:#eef0ea; }
+  .btn-approve { background:#17603a; border-color:#17603a; color:#fff; }
+  .btn-approve:hover { background:#124d2e; }
+  .btn-reject { background:#fff; border-color:#b3261e; color:#b3261e; }
+  .btn-reject:hover { background:#fbeae9; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .pill { display:inline-block; font-size:.72rem; padding:.1rem .5rem; border-radius:99px; font-weight:600; }
+  .pill-pending { background:#fdf3d7; color:#7a5b00; border:1px solid #e6cf8a; }
+  .pill-ok { background:#e2f2e7; color:#17603a; border:1px solid #9fd0ae; }
+  .pill-block { background:#fbe3e0; color:#b3261e; border:1px solid #eda9a2; }
+  .pill sod, .pill-sod { background:#fbe3e0; color:#b3261e; border:1px solid #eda9a2; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; }
+  th, td { text-align:left; padding:.5rem .6rem; border-bottom:1px solid #e3e6df; vertical-align:top; }
+  th { color:#5b665e; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; }
+  .card { background:#fff; border:1px solid #dfe3da; border-radius:8px; padding:1rem 1.1rem; }
+  .card h3 { margin:.1rem 0 .6rem; font-size:1rem; }
+  .muted { color:#5b665e; font-size:.86rem; }
+  .diff-add { color:#17603a; font-weight:600; } .diff-del { color:#b3261e; font-weight:600; }
+  #switcher { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#16191d; color:#fff; border-radius:99px; padding:.4rem .5rem; display:flex; gap:.6rem; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.35); z-index:99; font-size:.88rem; }
+  #switcher button { background:#2a2f36; color:#fff; border:1px solid #454d57; border-radius:99px; width:34px; height:34px; font-size:1rem; }
+  #switcher button:hover { background:#3a414b; }
+  #switcher .vlabel { min-width:230px; text-align:center; font-family:ui-monospace,monospace; font-size:.82rem; }
+  /* Variant A shell */
+  .shellA { display:grid; grid-template-columns: 230px 1fr; min-height:100vh; }
+  .shellA nav { background:#1d2320; color:#e8ede9; padding:1.1rem .8rem; }
+  .shellA nav .brand { font-weight:700; padding:.2rem .6rem .9rem; font-size:1.02rem; }
+  .shellA nav button { display:block; width:100%; text-align:left; background:none; border:none; color:#c4ccc5; padding:.55rem .6rem; border-radius:6px; font-size:.94rem; margin:.1rem 0; }
+  .shellA nav button.active { background:#2e3830; color:#fff; }
+  .shellA nav button .count { float:right; background:#b3261e; color:#fff; border-radius:99px; font-size:.7rem; padding:.05rem .45rem; }
+  .shellA main, .shellB main, .shellC main { padding:1.2rem 1.4rem 6rem; }
+  .shellA .cols { display:grid; grid-template-columns: 330px 1fr; gap:1rem; align-items:start; }
+  .qitem { width:100%; text-align:left; background:#fff; border:1px solid #dfe3da; border-radius:8px; padding:.7rem .9rem; margin-bottom:.5rem; }
+  .qitem.active { border-color:#17603a; box-shadow:0 0 0 1px #17603a; }
+  /* Variant B shell */
+  .shellB header.top { background:#fff; border-bottom:1px solid #dfe3da; padding:.8rem 1.4rem; display:flex; gap:1.2rem; align-items:center; flex-wrap:wrap; }
+  .shellB header.top button { background:none; border:none; font-size:.95rem; padding:.4rem .2rem; color:#3c453e; border-bottom:3px solid transparent; }
+  .shellB header.top button.active { border-bottom-color:#17603a; font-weight:700; color:#14181a; }
+  .timeline { max-width:820px; margin:0 auto; }
+  .tnode { display:grid; grid-template-columns: 28px 1fr; gap:.8rem; }
+  .tdot { width:22px; height:22px; border-radius:50%; border:3px solid #17603a; background:#fff; margin-top:2px; }
+  .tdot.sod { border-color:#b3261e; } .tdot.wait { border-color:#c9a227; }
+  .thead { height:100%; width:3px; background:#d5d9cf; margin-left:9px; }
+  .tcard { margin-bottom:1.1rem; }
+  /* Variant C shell */
+  .shellC header.top { background:#16191d; color:#fff; padding:.75rem 1.4rem; display:flex; gap:.8rem; align-items:center; }
+  .shellC header.top button { background:none; border:1px solid #454d57; color:#dfe5ee; border-radius:6px; padding:.35rem .8rem; }
+  .shellC header.top button.active { background:#fff; color:#16191d; font-weight:700; }
+  .drawer { background:#fff; border:1px solid #dfe3da; border-radius:8px; padding:1rem 1.1rem; margin-top:1rem; }
+  .toast { position:fixed; right:18px; bottom:86px; background:#16191d; color:#fff; padding:.7rem 1rem; border-radius:8px; font-size:.88rem; box-shadow:0 8px 24px rgba(0,0,0,.3); max-width:420px; }
+  select, input[type=text], textarea { width:100%; padding:.5rem .6rem; border:1px solid #b9beb6; border-radius:6px; font-family:inherit; font-size:.92rem; margin:.25rem 0 .8rem; }
+  label { font-size:.85rem; font-weight:600; color:#3c453e; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="switcher">
+  <button id="prevV" title="Previous variant (←)">‹</button>
+  <span class="vlabel" id="vlabel"></span>
+  <button id="nextV" title="Next variant (→)">›</button>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* ================= DATA (mock, shared by all variants) ================= */
+const DB = {
+  queue: [
+    { id:'req-1042', kind:'Privileged access', who:'Ada Osei', what:'Payments Admin (8h, JIT-style expiry)',
+      rec:'Grant for 8 hours via just-in-time elevation; no standing privilege.',
+      evidence:[ 'HR record: Finance dept, manager-confirmed hire (HR-8841).',
+                 'Usage: payment release performed 11x in 90 days, always paired with second operator.',
+                 'SoD check: requester also holds Payment Entry — release duty conflicts.' ],
+      sod:true,
+      diff:[ ['+','AD group PAY-RELEASERS','Ada Osei'], ['+','Payments app role: Release','8h expiry'], ['!','SoD conflict: Entry + Release','requires IAM admin'] ],
+      chain:[ ['Manager','done'], ['Entitlement Owner','pending'], ['IAM admin','required (SoD)'] ] },
+    { id:'req-1043', kind:'Standard role', who:'Ben Marek', what:'Treasury Analyst (Business Role)',
+      rec:'Grant role-based entitlement; matches mover event from HR.',
+      evidence:[ 'HR mover event: Finance -> Treasury (HR-8850).', 'No SoD conflicts detected.' ],
+      sod:false,
+      diff:[ ['+','Business Role: Treasury Analyst','role-based'], ['-','Business Role: Finance Analyst','revoked on move'] ],
+      chain:[ ['Manager','done'], ['Entitlement Owner','pending'] ] },
+  ],
+  certs: [
+    { who:'Ada Osei', ent:'Treasury Analyst role', last:'used 2d ago', status:'open' },
+    { who:'ghost.vendor', ent:'Legacy VPN group', last:'never (orphan)', status:'orphan' },
+    { who:'Ben Marek', ent:'Finance Analyst role', last:'unused 74d', status:'open' },
+  ],
+  ops: [
+    { item:'Entra sync lag — ben.marek', cls:'In-flight', note:'AD updated 14:02, Entra projection pending. Not drift.' },
+    { item:'Extra group: PAY-OLD in AD', cls:'Drift', note:'Added outside IAM on 12 Dec. Owner to confirm.' },
+    { item:'ghost.vendor account', cls:'Orphan', note:'No Identity behind this account. Remediation queued.' },
+    { item:'Provisioning retry x2 — SQL grants', cls:'In-flight', note:'Idempotency key prevented duplicate grants.' },
+  ],
+  audit: [
+    ['14:02:11','provisioning-executor','AD group assign PAY-RELEASERS -> a.osei','plan #P-5521 · key ik_91f…'],
+    ['14:01:47','policy-critic','SoD BLOCK: Entry+Release for a.osei','rule sod-pay-01'],
+    ['13:58:03','lifecycle-agent','drafted plan for joiner a.osei','4 turns · 1,940 tok'],
+    ['13:57:40','orchestrator','routed HR joiner -> lifecycle','event HR-8841'],
+  ],
+  decisions: [],
+};
+let screen = 'approvals';      // approvals | request | certify | ops | audit
+let selectedReq = 0, selectedCert = null;
+const decided = new Set();
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>t.hidden=true, 5200); }
+function decide(req, action){
+  decided.add(req.id+action);
+  DB.decisions.push(req.who+' · '+req.what+' · '+action.toUpperCase());
+  toast('Recorded in audit trail: '+req.who+' — '+req.what+' — '+action.toUpperCase()+'. '+(action==='approved'?'Executor may now provision.':'Plan returned to requester.'));
+  render();
+}
+function chainHtml(req){
+  return req.chain.map(([r,s])=>{
+    const done = s==='done' || decided.has(req.id+'approved') && r==='Entitlement Owner';
+    const required = s.startsWith('required');
+    const st = decided.has(req.id+'approved') ? 'ok' : done ? 'ok' : required ? 'block' : 'pending';
+    const label = decided.has(req.id+'approved') ? 'done' : s;
+    return '<div style="display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid #eef0ea;"><span>'+r+'</span><span class="pill pill-'+st+'">'+label+'</span></div>';
+  }).join('');
+}
+function diffHtml(req){
+  return '<table><tr><th></th><th>Change</th><th>Detail</th></tr>' + req.diff.map(d=>
+    '<tr><td class="'+(d[0]==='+'?'diff-add':d[0]==='-'?'diff-del':'')+'">'+d[0]+'</td><td>'+d[1]+'</td><td class="muted">'+d[2]+'</td></tr>').join('') + '</table>';
+}
+function evidenceHtml(req){
+  return '<ul style="margin:.2rem 0;padding-left:1.1rem;font-size:.92rem;">' + req.evidence.map(e=>'<li>'+e+'</li>').join('') + '</ul>';
+}
+function recHtml(req){
+  return '<p style="font-size:.95rem;"><b>Agent recommendation:</b> '+req.rec+'</p>' +
+    (req.sod ? '<p><span class="pill pill-block">SoD conflict — IAM admin required</span></p>' : '');
+}
+function actionsHtml(req){
+  const done = decided.has(req.id+'approved') || decided.has(req.id+'rejected');
+  return '<div style="display:flex;gap:.6rem;margin-top:.8rem;">' +
+    '<button class="btn btn-approve" '+(done?'disabled':'')+' onclick="decide(DB.queue['+DB.queue.indexOf(req)+'],\'approved\')">Approve simulated diff</button>' +
+    '<button class="btn btn-reject" '+(done?'disabled':'')+' onclick="decide(DB.queue['+DB.queue.indexOf(req)+'],\'rejected\')">Reject</button>' +
+    (DB.decisions.some(d=>d.startsWith(req.who)) ? '<span class="pill pill-ok">decision recorded</span>' : '') + '</div>';
+}
+function requestScreen(kind){
+  return '<div class="card" style="max-width:640px;"><h3>Request access</h3>' +
+    '<label>Who is this for?</label><input type="text" placeholder="e.g. Ada Osei">' +
+    '<label>What do they need?</label><select><option>Treasury Analyst (Business Role)</option><option>Payments Admin — privileged, 8h</option><option>VPN group</option></select>' +
+    '<label>Business justification</label><textarea rows="3" placeholder="Why is this access needed?"></textarea>' +
+    '<button class="btn btn-approve" onclick="toast(\'Agent drafted this request with evidence attached. It is now in the approval queue — nothing is granted yet.\')">Submit — agent prepares evidence first</button>' +
+    '<p class="muted" style="margin-top:.6rem;">The specialist agent drafts justification analysis and gathers evidence. Approval chain and simulated diff come before any provisioning.</p></div>';
+}
+function certifyScreen(){
+  return '<div class="card"><h3>Certification campaign — Q1 Finance</h3><table><tr><th>Identity</th><th>Entitlement</th><th>Evidence</th><th>Decision</th></tr>' +
+    DB.certs.map((c,i)=>'<tr><td>'+c.who+(c.status==='orphan'?' <span class="pill pill-block">orphan</span>':'')+'</td><td>'+c.ent+'</td><td class="muted">'+c.last+'</td><td>' +
+      (c.status==='orphan' ? '<span class="muted">remediation is deterministic</span>' :
+      '<button class="btn" onclick="toast(\'Certified still-needed — recorded for '+c.who+'.\');">Still needed</button> <button class="btn btn-reject" onclick="toast(\'Marked revoke — deterministic remediation will remove only our grants.\')">Revoke</button>') +
+      '</td></tr>').join('') + '</table></div>';
+}
+function opsScreen(){
+  return '<div class="card"><h3>Operations — reconciliation & exceptions</h3><table><tr><th>Item</th><th>Class</th><th>Note</th></tr>' +
+    DB.ops.map(o=>'<tr><td>'+o.item+'</td><td>'+(o.cls==='Orphan'?'<span class="pill pill-block">Orphan</span>':o.cls==='Drift'?'<span class="pill pill-pending">Drift</span>':'<span class="pill pill-ok">In-flight</span>')+'</td><td class="muted">'+o.note+'</td></tr>').join('') + '</table></div>';
+}
+function auditScreen(){
+  return '<div class="card"><h3>Audit trail (append-only, hash-chained)</h3><table><tr><th>Time</th><th>Actor</th><th>Event</th><th>Seal</th></tr>' +
+    DB.audit.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('') +
+    DB.decisions.map(d=>'<tr><td>now</td><td>you (approver)</td><td>'+d+'</td><td>chain: next seal</td></tr>').join('') + '</table></div>';
+}
+function screenHtml(kind){
+  return kind==='approvals' ? approvalsHtml() : kind==='request' ? requestScreen() : kind==='certify' ? certifyScreen() : kind==='ops' ? opsScreen() : auditScreen();
+}
+function navBtnsA(){
+  const items=[['approvals','Approvals',2],['request','Request access',0],['certify','Certifications',1],['ops','Operations',3],['audit','Audit trail',0]];
+  return items.map(([k,l,n])=>'<button class="'+(screen===k?'active':'')+'" onclick="screen=\''+k+'\';render()">'+l+(n?'<span class="count">'+n+'</span>':'')+'</button>').join('');
+}
+
+/* ================= VARIANT A — inbox-first sidebar ================= */
+function approvalsHtmlA(){
+  const req = DB.queue[selectedReq];
+  return '<div class="cols"><div>' + DB.queue.map((r,i)=>
+    '<button class="qitem '+(i===selectedReq?'active':'')+'" onclick="selectedReq='+i+';render()"><b>'+r.kind+'</b> — '+r.who+'<br><span class="muted">'+r.what+'</span><br>' +
+    (r.sod?'<span class="pill pill-block">SoD conflict</span>':'<span class="pill pill-pending">awaiting Entitlement Owner</span>') + '</button>').join('') +
+    '</div><div class="card"><h3>'+req.who+' — '+req.what+'</h3>'+recHtml(req)+
+    '<h3 style="margin-top:1rem;">Evidence (agent-gathered)</h3>'+evidenceHtml(req)+
+    '<h3 style="margin-top:1rem;">Simulated diff — what approval actually authorises</h3>'+diffHtml(req)+
+    '<h3 style="margin-top:1rem;">Approval chain</h3>'+chainHtml(req)+actionsHtml(req)+'</div></div>';
+}
+function approvalsHtml(){ return approvalsHtmlA(); } // variants B/C override below by reassigning renderers
+let approvalsRenderer = { A: approvalsHtmlA };
+
+/* ================= VARIANT B — journey timeline ================= */
+function approvalsHtmlB(){
+  const req = DB.queue[selectedReq];
+  const node=(cls,title,body)=>'<div class="tnode"><div><div class="tdot '+cls+'"></div><div class="thead"></div></div><div class="card tcard"><h3>'+title+'</h3>'+body+'</div></div>';
+  let h = '<div style="margin-bottom:1rem;">' + DB.queue.map((r,i)=>'<button class="btn" onclick="selectedReq='+i+';render()" '+(i===selectedReq?'style="font-weight:700;border-color:#17603a;"':'')+'>'+r.who+' — '+r.kind+'</button>').join(' ') + '</div><div class="timeline">';
+  h += node('','1 · Request received', '<p style="margin:.2rem 0;">'+req.who+' needs <b>'+req.what+'</b>.</p>');
+  h += node('','2 · Specialist agent drafted & gathered evidence', recHtml(req)+evidenceHtml(req));
+  h += node(req.sod?'sod':'','3 · Policy critic', req.sod ? '<p>SoD rule <b>sod-pay-01</b> blocks standard approval. Simulated end-state breaks segregation of duties.</p>' : '<p>No SoD conflicts. End-state within role policy.</p>');
+  h += node('wait','4 · Simulated diff', diffHtml(req));
+  h += node('wait','5 · Your decision', chainHtml(req)+actionsHtml(req));
+  h += node('','6 · Execution (after approval)', '<p class="muted" style="margin:.2rem 0;">Provisioning executor writes AD; Entra follows by sync. Every step sealed in the audit trail.</p>');
+  return h + '</div>';
+}
+
+/* ================= VARIANT C — table + dossier drawer ================= */
+function approvalsHtmlC(){
+  const req = DB.queue[selectedReq];
+  const table = '<div class="card"><h3>Approval queue</h3><table><tr><th>Requester</th><th>Kind</th><th>Asking for</th><th>Flags</th><th>Chain</th></tr>' +
+    DB.queue.map((r,i)=>'<tr onclick="selectedReq='+i+';render()" style="cursor:pointer;'+(i===selectedReq?'background:#eef5ef;':'')+'"><td><b>'+r.who+'</b></td><td>'+r.kind+'</td><td>'+r.what+'</td><td>'+(r.sod?'<span class="pill pill-block">SoD</span>':'<span class="pill pill-pending">clean</span>')+'</td><td class="muted">'+r.chain.map(c=>c[0]).join(' → ')+'</td></tr>').join('') + '</table></div>';
+  const drawer = '<div class="drawer"><h3>Dossier — '+req.who+'</h3>'+recHtml(req)+
+    '<h3 style="margin-top:1rem;">Evidence</h3>'+evidenceHtml(req)+
+    '<h3 style="margin-top:1rem;">Simulated diff</h3>'+diffHtml(req)+
+    '<h3 style="margin-top:1rem;">Chain</h3>'+chainHtml(req)+actionsHtml(req)+'</div>';
+  return table + drawer;
+}
+approvalsRenderer = { A: approvalsHtmlA, B: approvalsHtmlB, C: approvalsHtmlC };
+
+/* ================= shells ================= */
+const VARIANTS = { A:'A (Inbox-first sidebar)', B:'B (Journey timeline)', C:'C (Table + dossier drawer)' };
+function variant(){ return new URLSearchParams(location.search).get('variant') || 'A'; }
+function setVariant(v){ const u=new URL(location.href); u.searchParams.set('variant',v); history.replaceState(null,'',u); render(); }
+function render(){
+  const v = variant();
+  document.getElementById('vlabel').textContent = 'PROTOTYPE · ' + VARIANTS[v];
+  let inner;
+  if (v==='A'){
+    inner = '<div class="shellA"><nav><div class="brand">Agentic IAM <span class="tag">PROTOTYPE</span></div>' + navBtnsA() +
+      '<p style="color:#8a948c;font-size:.8rem;padding:.6rem;">Variant A keeps the queue visible and puts evidence + diff beside the decision.</p></nav><main>' +
+      (screen==='approvals' ? approvalsHtmlA() : screenHtml(screen)) + '</main></div>';
+  } else if (v==='B'){
+    const tabs=[['approvals','Approvals'],['request','Request'],['certify','Certify'],['ops','Operations'],['audit','Audit']];
+    inner = '<div class="shellB"><header class="top"><b>Agentic IAM <span class="tag">PROTOTYPE</span></b>' +
+      tabs.map(([k,l])=>'<button class="'+(screen===k?'active':'')+'" onclick="screen=\''+k+'\';render()">'+l+'</button>').join('') + '</header><main>' +
+      (screen==='approvals' ? approvalsHtmlB() : screenHtml(screen)) + '</main></div>';
+  } else {
+    const tabs=[['approvals','Approvals'],['request','Request'],['certify','Certify'],['ops','Operations'],['audit','Audit']];
+    inner = '<div class="shellC"><header class="top"><b>Agentic IAM <span class="tag">PROTOTYPE</span></b>' +
+      tabs.map(([k,l])=>'<button class="'+(screen===k?'active':'')+'" onclick="screen=\''+k+'\';render()">'+l+'</button>').join('') +
+      '<span style="margin-left:auto;font-size:.82rem;color:#9fb0a5;">Variant C: scan the table, decide in the dossier.</span></header><main>' +
+      (screen==='approvals' ? approvalsHtmlC() : screenHtml(screen)) + '</main></div>';
+  }
+  document.getElementById('app').innerHTML = inner;
+}
+const ORDER=['A','B','C'];
+document.getElementById('prevV').onclick=()=>setVariant(ORDER[(ORDER.indexOf(variant())+2)%3]);
+document.getElementById('nextV').onclick=()=>setVariant(ORDER[(ORDER.indexOf(variant())+1)%3]);
+document.addEventListener('keydown',e=>{
+  const t=e.target; if(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable) return;
+  if(e.key==='ArrowRight') document.getElementById('nextV').click();
+  if(e.key==='ArrowLeft') document.getElementById('prevV').click();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "AgenticIam.Demo.Lifecycle": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:55630;http://localhost:55640"
+    }
+  }
+}

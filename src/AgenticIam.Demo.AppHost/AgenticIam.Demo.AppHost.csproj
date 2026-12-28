@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Resolve DCP + dashboard binaries via the Aspire CLI bundle (no workload installed on this machine). -->
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <IsAspireHost>true</IsAspireHost>
+    <!-- Normally set by Aspire.AppHost.Sdk; pinned here to the package version above (also used for DNX CLI resolution). -->
+    <AspireHostingSDKVersion>17.0.2</AspireHostingSDKVersion>
+    <!-- NU1903: transitive YamlDotNet advisory flagged by restore for Aspire 13.6.5; local demo AppHost only. -->
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgenticIam.Demo.Common\AgenticIam.Demo.Common.csproj" />
+    <ProjectReference Include="..\AgenticIam.Demo.Identity\AgenticIam.Demo.Identity.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Lifecycle\AgenticIam.Demo.Lifecycle.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.AppCatalog\AgenticIam.Demo.AppCatalog.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.EntitlementCatalog\AgenticIam.Demo.EntitlementCatalog.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Policy\AgenticIam.Demo.Policy.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.AccessRequest\AgenticIam.Demo.AccessRequest.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Approval\AgenticIam.Demo.Approval.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Provisioning\AgenticIam.Demo.Provisioning.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Connectors\AgenticIam.Demo.Connectors.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Certification\AgenticIam.Demo.Certification.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Reconciliation\AgenticIam.Demo.Reconciliation.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.AuditRisk\AgenticIam.Demo.AuditRisk.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Pam\AgenticIam.Demo.Pam.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.MachineIdentity\AgenticIam.Demo.MachineIdentity.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Chat\AgenticIam.Demo.Chat.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.PlatformCore.Host\AgenticIam.PlatformCore.Host.csproj" IsAspireProjectResource="true" />
+    <ProjectReference Include="..\AgenticIam.Demo.Dashboard\AgenticIam.Demo.Dashboard.csproj" IsAspireProjectResource="true" />
+  </ItemGroup>
+
+</Project>

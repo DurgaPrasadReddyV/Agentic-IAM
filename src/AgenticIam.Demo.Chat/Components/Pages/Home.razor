@@ -1,0 +1,480 @@
+@page "/"
+@rendermode InteractiveServer
+@using System.Text.Json
+@using AgenticIam.Demo.Common
+@using Markdig
+@inject IHttpClientFactory HttpClientFactory
+@inject IConfiguration Config
+@inject SeedCast Seed
+
+<PageTitle>Agentic IAM — Chat (via PlatformCore)</PageTitle>
+
+<h1>Agentic IAM — demo chat</h1>
+<div class="sub">Blazor UI wired into PlatformCore: ingress auth/quota → intent router → context builder → specialists → critics → approval → executor. Model gateway configured in AppHost (OPENROUTER_*), not in this page.</div>
+
+@if (error is not null)
+{
+    <p class="err">@error</p>
+}
+
+@if (!_started)
+{
+    <div class="card">
+        <h2>Start a session</h2>
+        <label>
+            Acting demo user (sent to PlatformCore ingress as X-User-Id)
+            <select @bind="_actingUserId">
+                @foreach (var i in Seed.Identities)
+                {
+                    <option value="@i.Id">@i.Name (@i.Id, @i.Kind, @i.Status)</option>
+                }
+            </select>
+        </label>
+        <p class="sub">PlatformCore: @PlatformCoreBase · gateway model: @(Config["OPENROUTER_MODEL"] ?? "configured on PlatformCore")</p>
+        <button @onclick="StartSession">Start chat</button>
+    </div>
+}
+else
+{
+    <div class="layout">
+        <div class="chat-col">
+            <div class="card">
+                <b>Acting as:</b> @_actingUserName (@_actingUserId) · via PlatformCore ingress
+                <button class="ghost" @onclick="EndSession">End session</button>
+            </div>
+
+            @foreach (var entry in _entries)
+            {
+                @if (entry.Role == "user")
+                {
+                    <div class="msg user"><b>You:</b> @entry.Text</div>
+                }
+                else if (entry.Role == "system")
+                {
+                    <p class="sub">@entry.Text</p>
+                }
+                else
+                {
+                    <div class="msg assistant">
+                        <b>Assistant (via @(entry.JourneyIndex is int ji ? _journeys[ji].Resp.Path : "platform")):</b>
+                        @((MarkupString)RenderMarkdown(entry.Text))
+                        @if (entry.JourneyIndex is int jidx)
+                        {
+                            var vm = _journeys[jidx];
+                            var capturedIdx = jidx;
+                            <div class="journey-card @(ReferenceEquals(vm, SelectedJourney) ? "sel" : "")"
+                                 @onmouseover="() => _hoveredJourney = capturedIdx"
+                                 @onmouseout="() => _hoveredJourney = null"
+                                 @onclick="() => _pinnedJourney = capturedIdx">
+                                <div>
+                                    <span class="badge">@vm.Resp.Status</span>
+                                    <span class="badge">@vm.Resp.Path</span>
+                                    <span class="badge">@SpecialistFor(vm.Resp.Path)</span>
+                                    <span class="sub">journey @Trunc(vm.Resp.JourneyId, 8)… · @vm.Resp.TokensUsed tokens · $@vm.Resp.CostUsd.ToString("0.0000")</span>
+                                </div>
+                                @if (vm.Resp.Plan is not null)
+                                {
+                                    <div class="assistant">@((MarkupString)RenderMarkdown(vm.Resp.Plan.Summary))</div>
+                                    <div>
+                                        <span class="sub">Target:</span> <code>@vm.Resp.Plan.IdentityId</code>
+                                        @foreach (var ent in vm.Resp.Plan.Entitlements)
+                                        {
+                                            <span class="chip">@ent</span>
+                                        }
+                                        @if (vm.Resp.Plan.Privileged)
+                                        {
+                                            <span class="chip w">privileged</span>
+                                        }
+                                    </div>
+                                    <div class="sub">planHash: @Trunc(vm.Resp.PlanHash ?? "-", 16)… · phase @vm.Resp.Phase</div>
+                                }
+                                @if (vm.Resp.BlockReason is not null)
+                                {
+                                    <p class="err">Blocked: @vm.Resp.BlockReason</p>
+                                }
+                                @if (vm.Resp.DegradationSummary is not null)
+                                {
+                                    <p>Degraded: @vm.Resp.DegradationSummary</p>
+                                }
+                                @if (vm.Resp.ProvisionedEntitlements is { Count: > 0 })
+                                {
+                                    <div class="sub">Provisioned: @string.Join(", ", vm.Resp.ProvisionedEntitlements)</div>
+                                }
+                                @if (vm.Resp.Status == "AwaitingApproval")
+                                {
+                                    <div class="card warn">
+                                        <b>Approval required</b> (role: @vm.Resp.RequiredApproverRole)
+                                        <label>
+                                            Approver
+                                            <select @bind="vm.ApproverChoice">
+                                                <option value="id-bob|manager">Bob Manager (manager)</option>
+                                                <option value="id-carol|iam-admin">Carol IAM Admin (iam-admin)</option>
+                                            </select>
+                                        </label>
+                                        <button @onclick="() => ApproveAsync(vm, approve: true)" disabled="@_busy">Approve &amp; execute</button>
+                                        <button class="deny" @onclick="() => ApproveAsync(vm, approve: false)" disabled="@_busy">Reject</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            }
+
+            <div class="card">
+                <label>Message to the agent<input type="text" @bind="_input" @bind:after="StateHasChanged" placeholder="e.g. What entitlements does Grace hold?" disabled="@_busy" /></label>
+                <button @onclick="SendAsync" disabled="@_busy">@(_busy ? "Working…" : "Send")</button>
+            </div>
+        </div>
+
+        <div class="card viz">
+            <h2>Interaction map — PlatformCore pipeline</h2>
+            <div class="sub">Every architecture hop per journey: initiator → ingress → input guardrails → intent router → context builder →
+            orchestrator → specialist subagent → model gateway → model provider → tool runtime → deterministic critic → policy critic →
+            human approval → executor → IAM demo services → output guardrails → answer. Hover/click a journey to inspect it.</div>
+
+            @if (_journeys.Count == 0)
+            {
+                <p class="sub">No journeys yet — send a message and its pipeline map appears here.</p>
+            }
+            else
+            {
+                <div class="turn-list">
+                    @for (var idx = 0; idx < _journeys.Count; idx++)
+                    {
+                        var vm = _journeys[idx];
+                        var capturedIdx = idx;
+                        <div class="turn-row @(ReferenceEquals(vm, SelectedJourney) ? "sel" : "")"
+                             @onmouseover="() => _hoveredJourney = capturedIdx"
+                             @onmouseout="() => _hoveredJourney = null"
+                             @onclick="() => _pinnedJourney = capturedIdx"
+                             title="@vm.Question">
+                            <span class="turn-q">@Trunc(vm.Question, 64)</span>
+                            <span class="badge">@vm.Resp.Status</span>
+                            <span class="turn-meta">@vm.Resp.Path · @SpecialistFor(vm.Resp.Path) · @vm.Resp.Events?.Count(e => e.Type.StartsWith("provision")) provision events</span>
+                        </div>
+                    }
+                </div>
+
+                @if (SelectedJourney is not null)
+                {
+                    @((MarkupString)BuildSvgMarkup(SelectedJourney))
+
+                    <div class="timeline">
+                        @foreach (var ev in SelectedJourney.Resp.Events ?? [])
+                        {
+                            <div class="trace-step" title="@ev.Detail">
+                                <span class="t-time">@ev.AtUtc.ToLocalTime().ToString("HH:mm:ss")</span>
+                                <span class="kind-@KindClass(ev.Type)">@ev.Type</span>
+                                <span class="t-actor">@ev.Phase</span>
+                                <span class="t-detail">@Trunc(ev.Detail, 130)</span>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly MarkdownPipeline MarkdownPipeline =
+        new MarkdownPipelineBuilder().UseAdvancedExtensions().DisableHtml().Build();
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+    private string _actingUserId = "id-bob";
+    private string _actingUserName = "";
+    private bool _started;
+    private string _input = "";
+    private bool _busy;
+    private string? error;
+    private readonly List<Entry> _entries = [];
+    private readonly List<string> _userTexts = [];
+    private readonly List<JourneyVm> _journeys = [];
+    private int? _hoveredJourney;
+    private int? _pinnedJourney;
+
+    private string PlatformCoreBase => Config["services:platformcore:http:0"] ?? "http://localhost:5150";
+
+    private JourneyVm? SelectedJourney => _journeys.Count == 0
+        ? null
+        : _journeys[Math.Clamp(_hoveredJourney ?? _pinnedJourney ?? _journeys.Count - 1, 0, _journeys.Count - 1)];
+
+    private sealed record Entry(string Role, string Text, int? JourneyIndex);
+    private sealed record JourneyResponseDto(string JourneyId, string Status, string Phase, string Path, DraftPlanDto? Plan, string? PlanHash, string? RequiredApproverRole, DateTimeOffset? ApprovalExpiresAtUtc, long TokensUsed, decimal CostUsd, string? BlockReason, string? DegradationSummary, List<string>? ProvisionedEntitlements, List<JourneyEventDto>? Events);
+    private sealed record DraftPlanDto(string IdentityId, List<string> Entitlements, bool Privileged, bool SodConflict, string Summary, bool Complete);
+    private sealed record JourneyEventDto(int Seq, string Type, string Phase, string Detail, DateTimeOffset AtUtc);
+    private sealed class JourneyVm
+    {
+        public required JourneyResponseDto Resp { get; set; }
+        public required string Question { get; init; }
+        public required string ActingUser { get; init; }
+        public string ApproverChoice { get; set; } = "id-bob|manager";
+    }
+
+    private void StartSession()
+    {
+        _actingUserName = Seed.Identities.FirstOrDefault(i => i.Id == _actingUserId)?.Name ?? _actingUserId;
+        _started = true;
+        _entries.Add(new Entry("system", $"Session started as {_actingUserName} ({_actingUserId}) via PlatformCore ingress.", null));
+    }
+
+    private void EndSession()
+    {
+        _started = false;
+        _entries.Clear();
+        _userTexts.Clear();
+        _journeys.Clear();
+        _hoveredJourney = _pinnedJourney = null;
+        error = null;
+    }
+
+    private async Task SendAsync()
+    {
+        var message = _input.Trim();
+        if (_busy || message.Length == 0) return;
+        _busy = true;
+        error = null;
+        _input = "";
+        _entries.Add(new Entry("user", message, null));
+        _userTexts.Add(message);
+        await InvokeAsync(StateHasChanged); // render busy state before the long PlatformCore call
+        try
+        {
+            var client = HttpClientFactory.CreateClient("platformcore");
+            client.DefaultRequestHeaders.Add("X-User-Id", _actingUserId);
+            var body = new
+            {
+                text = string.Join("\n", _userTexts),
+                identityId = _actingUserId,
+                entitlements = Array.Empty<string>(),
+                privileged = false,
+                sodConflict = false,
+                source = "blazor-chat",
+            };
+            using var resp = await client.PostAsJsonAsync("/api/journeys", body, JsonOpts);
+            var responseBody = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+            {
+                error = $"PlatformCore HTTP {(int)resp.StatusCode}: {Trunc(responseBody, 300)}";
+                _entries.Add(new Entry("system", error, null));
+            }
+            else
+            {
+                var dto = JsonSerializer.Deserialize<JourneyResponseDto>(responseBody, JsonOpts)
+                          ?? throw new InvalidOperationException("Empty journey response.");
+                var vm = new JourneyVm
+                {
+                    Resp = dto,
+                    Question = message,
+                    ActingUser = $"{_actingUserName} ({_actingUserId})",
+                    ApproverChoice = dto.RequiredApproverRole == "iam-admin" ? "id-carol|iam-admin" : "id-bob|manager",
+                };
+                _journeys.Add(vm);
+                _entries.Add(new Entry("assistant", AssistantText(dto), _journeys.Count - 1));
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            _entries.Add(new Entry("system", $"Call failed: {ex.Message}", null));
+        }
+        _busy = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ApproveAsync(JourneyVm vm, bool approve)
+    {
+        if (_busy) return;
+        _busy = true;
+        error = null;
+        await InvokeAsync(StateHasChanged);
+        var parts = vm.ApproverChoice.Split('|', 2);
+        var approverId = parts[0];
+        var approverRole = parts.Length > 1 ? parts[1] : "manager";
+        try
+        {
+            var client = HttpClientFactory.CreateClient("platformcore");
+            client.DefaultRequestHeaders.Add("X-User-Id", approverId);
+            var endpoint = approve ? "approvals" : "rejections";
+            using var resp = await client.PostAsJsonAsync($"/api/journeys/{vm.Resp.JourneyId}/{endpoint}",
+                new { approverRole, planHash = vm.Resp.PlanHash, approverUserId = approverId }, JsonOpts);
+            var responseBody = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+            {
+                error = $"PlatformCore HTTP {(int)resp.StatusCode}: {Trunc(responseBody, 300)}";
+            }
+            else
+            {
+                vm.Resp = JsonSerializer.Deserialize<JourneyResponseDto>(responseBody, JsonOpts) ?? vm.Resp;
+                _entries.Add(new Entry("system",
+                    $"{(approve ? "Approved" : "Rejected")} by {approverId} ({approverRole}); journey {vm.Resp.Status}" +
+                    (vm.Resp.ProvisionedEntitlements is { Count: > 0 } ? $"; provisioned: {string.Join(", ", vm.Resp.ProvisionedEntitlements)}" : "") +
+                    ".",
+                    _journeys.IndexOf(vm)));
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        _busy = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Block/degradation reasons take precedence over the draft summary: a blocked plan's own
+    // summary may contradict the block (observed live), so never lead with it in that case.
+    private static string AssistantText(JourneyResponseDto dto) =>
+        dto.BlockReason is not null ? $"Blocked: {dto.BlockReason}" :
+        dto.DegradationSummary is not null ? $"Needs human review: {dto.DegradationSummary}" :
+        dto.Plan?.Summary is { Length: > 0 } s ? s :
+        $"Journey {dto.Status} ({dto.Phase}).";
+
+    private static string SpecialistFor(string path) => path switch
+    {
+        "JoinerLifecycle" => "lifecycle-specialist",
+        "AccessRequest" => "access-request-specialist",
+        "PrivilegedAccessRequest" => "access-request-specialist",
+        "CertificationCampaign" => "certification-specialist",
+        "RiskTriage" => "risk-specialist",
+        "LeaverDeprovisioning" => "none (deterministic)",
+        "OutOfScope" => "none (out of scope)",
+        "ReadOnlyQuery" => "identity-query-specialist",
+        _ => path,
+    };
+
+    private static string KindClass(string type) => type switch
+    {
+        var t when t.StartsWith("approval") => "approval",
+        var t when t.Contains("blocked") => "error",
+        var t when t.Contains("provision") || t.Contains("verify") => "tool",
+        var t when t.Contains("completed") => "answer",
+        _ => "model",
+    };
+
+    // ---- Interaction map: vertical PlatformCore pipeline derived from the journey snapshot + events ----
+    private sealed record Stage(string Label, string Sub, string State, string Tip);
+
+    private List<Stage> BuildStages(JourneyVm vm)
+    {
+        var dto = vm.Resp;
+        var events = dto.Events ?? [];
+        bool Has(string prefix) => events.Any(e => e.Type.StartsWith(prefix, StringComparison.Ordinal));
+        var received = events.FirstOrDefault(e => e.Type == "journey.received");
+        var routedBy = received?.Detail.Contains("deterministic-event") == true ? "deterministic-event" : received?.Detail.Contains("llm-classifier") == true ? "llm-classifier" : "classifier";
+        var enriched = events.FirstOrDefault(e => e.Type == "context.enriched");
+        var draftDone = events.Any(e => e.Type == "draft.completed");
+        var blocked = Has("critic.blocked") || dto.Status == "BlockedByPolicy";
+        var degraded = Has("draft.degraded") || dto.Status == "NeedsHumanReview";
+        var approvalPending = Has("approval.pending");
+        var granted = Has("approval.granted");
+        var rejected = Has("approval.rejected");
+        var provisioned = events.FirstOrDefault(e => e.Type == "provision.completed" || e.Type == "provision.skipped");
+        var isLeaver = dto.Path == "LeaverDeprovisioning";
+        var specialist = SpecialistFor(dto.Path);
+        var specialistState = isLeaver ? "skipped" : blocked ? "blocked" : degraded ? "blocked" : dto.Plan is not null ? "done" : "active";
+        var criticState = blocked ? "blocked" : approvalPending || granted || provisioned is not null || dto.Status == "Completed" ? "done" : isLeaver ? "skipped" : "pending";
+        var agentCriticState = approvalPending || granted || dto.Status == "Completed" ? "done" : blocked || degraded || isLeaver ? "skipped" : "pending";
+        var approvalState = granted ? "done" : rejected ? "blocked" : approvalPending ? "active" : "skipped";
+        var executorState = provisioned is not null ? "done" : approvalPending ? "pending" : "skipped";
+        var terminalState = dto.Status == "Completed" ? "done" : dto.Status is "BlockedByPolicy" or "Rejected" or "Failed" ? "blocked" : degraded ? "active" : "active";
+
+        // Demo services actually touched, derived from journey event details (enrichment / policy / provisioning evidence).
+        var touched = new List<string>();
+        void Touch(string name) { if (!touched.Contains(name)) touched.Add(name); }
+        var enrichedDetail = enriched?.Detail ?? "";
+        if (enrichedDetail.Contains("Identity id-") || enrichedDetail.Contains("Business Roles for")) Touch("Identity Service");
+        if (enrichedDetail.Contains("Entitlement ent-")) Touch("Entitlement Catalog");
+        if (enrichedDetail.Contains("Policy evaluation")) Touch("Policy Engine");
+        if (enrichedDetail.Contains("Applications:")) Touch("Application Catalog");
+        if (dto.BlockReason?.Contains("POL-DEMO-001") == true) Touch("Policy Engine");
+        var provisionDetail = provisioned?.Detail ?? "";
+        if (provisionDetail.Contains("demoAccessRequest=")) { Touch("Access Request Service"); Touch("Approval Workflow"); }
+        if (provisionDetail.Contains("provisioningJob=")) { Touch("Provisioning Orchestrator"); Touch("Connector Services"); }
+        if (provisionDetail.Contains("via demo services")) { Touch("Identity Service"); Touch("Connector Services"); }
+        var touchedSub = touched.Count == 0 ? "none touched (stub path)" : string.Join(", ", touched);
+        var toolRuntimeState = touched.Count > 0 ? "done" : "skipped";
+        var outputState = outputState2(dto);
+        static string outputState2(JourneyResponseDto d) => d.Plan is not null || d.Status == "BlockedByPolicy" ? "done" : d.Status == "NeedsHumanReview" ? "active" : "pending";
+
+        return [
+            new Stage(ShortName(vm.ActingUser), vm.ActingUser, "done", $"Initiator\nQuestion: {vm.Question}"),
+            new Stage("Ingress · PlatformCore.Host", $"X-User-Id {_actingUserId} · auth + quotas", "done",
+                "Ingress gateway: caller identity from X-User-Id (dev) or OIDC, dual request/token quotas, identity propagated downstream."),
+            new Stage("Input guardrails", "ingress screen · accepted", "done",
+                "Architecture hop implemented inside the PlatformCore.Host ingress for this demo path (auth, quotas, payload handling) rather than as a separate service; inputs that fail never become journeys."),
+            new Stage("Intent router", $"{dto.Path} · {routedBy}", "done", received?.Detail ?? routedBy),
+            new Stage("Context builder + file store", enriched is not null ? "demo services + RAG policies" : "RAG policies", "done",
+                enriched?.Detail ?? "Seeded in-memory RAG policies only (demo services not configured or unreachable)."),
+            new Stage("Orchestrator · supervisor", "JourneyEngine workflow shell", "done", $"Journey {dto.JourneyId} · phase {dto.Phase} · selects exactly one specialist per hop."),
+            new Stage($"Subagent · {specialist}", isLeaver ? "no agent — deterministic shell" : "Mid tier · harness caps", specialistState,
+                isLeaver ? "Leaver deprovisioning is deterministic-only: zero model calls." : $"Specialist draft: {dto.Plan?.Summary ?? "(no plan)"}"),
+            new Stage("Model Gateway", "OpenRouter · Mid tier", isLeaver ? "skipped" : specialistState, "Tiered gateway (Cheap/Mid): retries, circuit breaker, per-journey token budget + cost accounting."),
+            new Stage("Model Provider", Config["OPENROUTER_MODEL"] ?? "OpenRouter model", isLeaver ? "skipped" : specialistState,
+                "External LLM provider behind the gateway (OpenRouter in this run; stub provider when no key is configured)."),
+            new Stage("Tool Runtime & Sandbox", Trunc(touchedSub, 52), toolRuntimeState,
+                "Shell-mediated service calls only: the deterministic shell (context builder, policy evaluation, executor) calls demo services via DemoServiceClient. Specialists propose drafts — no free-form tool sandbox in the PlatformCore path.\nTouched: " + touchedSub),
+            new Stage("Deterministic critic", blocked ? "BLOCK" : criticState == "done" ? "PASS" : criticState, criticState,
+                blocked ? dto.BlockReason ?? "" : "Deterministic-first rules (live Policy Engine when wired) run before any agent critic."),
+            new Stage("Policy critic subagent", "Cheap tier · rubric only", agentCriticState,
+                approvalPending ? "Agent critic summary recorded on the approval request." : "Rubric review after deterministic pass."),
+            new Stage("Human approval (HITL)", granted ? "granted" : rejected ? "rejected" : approvalPending ? $"awaiting {dto.RequiredApproverRole}" : dto.Path == "ReadOnlyQuery" ? "not required (read-only)" : "not requested", approvalState,
+                $"Single-use, plan-hash-bound approval (required role: {dto.RequiredApproverRole ?? "-"})."),
+            new Stage("Executor · Provisioning", provisioned is not null ? Trunc(provisioned.Detail, 42) : "awaiting approval", executorState,
+                provisioned?.Detail ?? "Only the deterministic executor writes, and only after approval."),
+            new Stage("IAM demo services", Trunc(touchedSub, 52), touched.Count > 0 ? "done" : "skipped",
+                "Demo service apps behind PlatformCore (S1–S13 + PAM/NHI). Touched this journey: " + touchedSub + "."),
+            new Stage("Output guardrails", dto.Plan is not null ? "schema-validated draft" : "schema validation", outputState,
+                "DraftPlan schema validation in the drafting workflow (plus gateway structured-output handling) runs before any plan can reach approval or become the answer."),
+            new Stage(dto.Status, dto.Plan is not null ? Trunc(dto.Plan.Summary, 42) : dto.BlockReason ?? dto.DegradationSummary ?? dto.Phase, terminalState,
+                dto.BlockReason ?? dto.DegradationSummary ?? dto.Plan?.Summary ?? dto.Phase),
+        ];
+    }
+
+    private string BuildSvgMarkup(JourneyVm vm)
+    {
+        var stages = BuildStages(vm);
+        var height = stages.Count * 58 + 36;
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"<svg viewBox=\"0 0 520 {height}\" width=\"100%\" role=\"img\" aria-label=\"PlatformCore pipeline map\">");
+        sb.Append("<defs><marker id=\"viz-arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#58a6ff\" /></marker></defs>");
+        for (var i = 0; i < stages.Count; i++)
+        {
+            var y = 34 + i * 58;
+            if (i > 0)
+            {
+                sb.Append($"<line x1=\"260\" y1=\"{Num(y - 52)}\" x2=\"260\" y2=\"{Num(y - 22)}\" stroke=\"#58a6ff\" stroke-width=\"1.5\" marker-end=\"url(#viz-arrow)\" />");
+            }
+            var st = stages[i];
+            var (fill, stroke, opacity) = st.State switch
+            {
+                "done" => ("#1a2e22", "#3fb950", "1"),
+                "active" => ("#2e2716", "#d29922", "1"),
+                "blocked" => ("#2e1a1a", "#f85149", "1"),
+                _ => ("#161b22", "#30363d", "0.55"),
+            };
+            sb.Append($"<g opacity=\"{opacity}\"><title>{Enc(st.Tip)}</title>");
+            sb.Append($"<rect x=\"98\" y=\"{Num(y - 18)}\" width=\"324\" height=\"38\" rx=\"8\" fill=\"{fill}\" stroke=\"{stroke}\" />");
+            sb.Append($"<circle cx=\"118\" cy=\"{Num(y + 1)}\" r=\"5\" fill=\"{stroke}\" />");
+            sb.Append($"<text x=\"134\" y=\"{Num(y - 1)}\" font-size=\"12\" font-weight=\"600\" fill=\"#e6edf3\">{Enc(Trunc(st.Label, 44))}</text>");
+            sb.Append($"<text x=\"134\" y=\"{Num(y + 13)}\" font-size=\"10\" fill=\"#8b98a5\">{Enc(Trunc(st.Sub, 52))}</text>");
+            sb.Append("</g>");
+        }
+        sb.Append("</svg>");
+        return sb.ToString();
+    }
+
+    private static string RenderMarkdown(string text) => Markdown.ToHtml(text, MarkdownPipeline);
+    private static string Num(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Enc(string? value) => System.Net.WebUtility.HtmlEncode(value ?? "");
+    private static string ShortName(string actingUser)
+    {
+        var paren = actingUser.IndexOf('(');
+        return (paren > 0 ? actingUser[..paren] : actingUser).Trim();
+    }
+    private static string Trunc(string? value, int max)
+    {
+        var s = value ?? "";
+        return s.Length <= max ? s : s[..max] + "…";
+    }
+}

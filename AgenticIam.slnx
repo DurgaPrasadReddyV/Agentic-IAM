@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgenticIam.EvalHarness/AgenticIam.EvalHarness.csproj" />
+    <Project Path="src/AgenticIam.PlatformCore.Host/AgenticIam.PlatformCore.Host.csproj" />
+    <Project Path="src/AgenticIam.PlatformCore/AgenticIam.PlatformCore.csproj" />
+    <Project Path="src/AgenticIam.Demo.Common/AgenticIam.Demo.Common.csproj" />
+    <Project Path="src/AgenticIam.Demo.ServiceDefaults/AgenticIam.Demo.ServiceDefaults.csproj" />
+    <Project Path="src/AgenticIam.Demo.Identity/AgenticIam.Demo.Identity.csproj" />
+    <Project Path="src/AgenticIam.Demo.Lifecycle/AgenticIam.Demo.Lifecycle.csproj" />
+    <Project Path="src/AgenticIam.Demo.AppCatalog/AgenticIam.Demo.AppCatalog.csproj" />
+    <Project Path="src/AgenticIam.Demo.EntitlementCatalog/AgenticIam.Demo.EntitlementCatalog.csproj" />
+    <Project Path="src/AgenticIam.Demo.Policy/AgenticIam.Demo.Policy.csproj" />
+    <Project Path="src/AgenticIam.Demo.AccessRequest/AgenticIam.Demo.AccessRequest.csproj" />
+    <Project Path="src/AgenticIam.Demo.Approval/AgenticIam.Demo.Approval.csproj" />
+    <Project Path="src/AgenticIam.Demo.Provisioning/AgenticIam.Demo.Provisioning.csproj" />
+    <Project Path="src/AgenticIam.Demo.Connectors/AgenticIam.Demo.Connectors.csproj" />
+    <Project Path="src/AgenticIam.Demo.Certification/AgenticIam.Demo.Certification.csproj" />
+    <Project Path="src/AgenticIam.Demo.Reconciliation/AgenticIam.Demo.Reconciliation.csproj" />
+    <Project Path="src/AgenticIam.Demo.AuditRisk/AgenticIam.Demo.AuditRisk.csproj" />
+    <Project Path="src/AgenticIam.Demo.Pam/AgenticIam.Demo.Pam.csproj" />
+    <Project Path="src/AgenticIam.Demo.MachineIdentity/AgenticIam.Demo.MachineIdentity.csproj" />
+    <Project Path="src/AgenticIam.Demo.Chat/AgenticIam.Demo.Chat.csproj" />
+    <Project Path="src/AgenticIam.Demo.Dashboard/AgenticIam.Demo.Dashboard.csproj" />
+    <Project Path="src/AgenticIam.Demo.AppHost/AgenticIam.Demo.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgenticIam.PlatformCore.Tests/AgenticIam.PlatformCore.Tests.csproj" />
+  </Folder>
+</Solution>

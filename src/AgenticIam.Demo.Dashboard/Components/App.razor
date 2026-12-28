@@ -1,0 +1,33 @@
+@* Demo dashboard root (Blazor Server). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>Agentic IAM — Demo Dashboard</title>
+    <style>
+        body { font-family: Segoe UI, system-ui, sans-serif; margin: 16px; background: #0f1419; color: #e6edf3; }
+        h1 { font-size: 20px; margin: 4px 0 2px; }
+        .sub { color: #8b98a5; font-size: 13px; margin-bottom: 12px; }
+        #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+        .card { background: #1a2129; border: 1px solid #2d333b; border-radius: 8px; padding: 12px; }
+        .head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #d29922; flex: none; }
+        .dot.ok { background: #3fb950; } .dot.down { background: #f85149; }
+        .port { color: #8b98a5; font-size: 12px; font-weight: 400; }
+        .counts { font-size: 13px; margin-top: 8px; color: #c9d1d9; }
+        table { border-collapse: collapse; font-size: 11px; margin-top: 6px; max-width: 100%; }
+        th, td { border: 1px solid #2d333b; padding: 2px 6px; text-align: left; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        th { color: #8b98a5; }
+        details { margin-top: 8px; } summary { cursor: pointer; color: #58a6ff; font-size: 12px; }
+        pre { font-size: 11px; max-height: 260px; overflow: auto; background: #0d1117; padding: 8px; border-radius: 6px; }
+        .err { color: #f85149; font-size: 12px; margin-top: 6px; }
+    </style>
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

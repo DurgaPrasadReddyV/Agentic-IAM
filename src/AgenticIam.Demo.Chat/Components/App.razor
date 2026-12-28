@@ -1,0 +1,63 @@
+@* Demo chat root (Blazor Server). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>Agentic IAM — Chat</title>
+    <style>
+        body { font-family: Segoe UI, system-ui, sans-serif; background: #0f1419; color: #e6edf3; margin: 20px; max-width: 900px; }
+        h1 { font-size: 20px; }
+        .sub { color: #8b98a5; font-size: 13px; }
+        .card { background: #1a2129; border: 1px solid #2d333b; border-radius: 8px; padding: 14px; margin: 12px 0; }
+        label { display: block; font-size: 13px; color: #8b98a5; margin-top: 8px; }
+        input, select { width: 100%; box-sizing: border-box; background: #0d1117; color: #e6edf3; border: 1px solid #2d333b; border-radius: 6px; padding: 8px; margin-top: 4px; }
+        button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; margin-top: 10px; cursor: pointer; }
+        button.deny { background: #da3633; } button.ghost { background: #30363d; }
+        pre { white-space: pre-wrap; font-size: 13px; background: #0d1117; padding: 10px; border-radius: 6px; overflow: auto; }
+        .warn { border-color: #d29922; } .err { color: #f85149; }
+        table { border-collapse: collapse; font-size: 12px; }
+        td, th { border: 1px solid #2d333b; padding: 3px 8px; text-align: left; }
+        .w { color: #d29922; } details { margin-top: 12px; } summary { cursor: pointer; color: #58a6ff; }
+        .assistant table { border-collapse: collapse; margin: 8px 0; }
+        .assistant th, .assistant td { border: 1px solid #2d333b; padding: 4px 8px; text-align: left; }
+        .assistant th { background: #21262d; }
+        .assistant h2 { font-size: 16px; margin: 10px 0 4px; } .assistant h3 { font-size: 14px; margin: 8px 0 4px; }
+        .assistant ul, .assistant ol { margin: 4px 0 8px 20px; }
+        .assistant code { background: #0d1117; padding: 1px 5px; border-radius: 4px; }
+        .assistant pre { background: #0d1117; padding: 10px; border-radius: 6px; overflow: auto; }
+        .layout { display: flex; gap: 16px; align-items: flex-start; }
+        .chat-col { flex: 1; min-width: 0; }
+        .viz { width: 470px; flex: none; position: sticky; top: 16px; max-height: calc(100vh - 40px); overflow: auto; }
+        @@media (max-width: 1150px) { .layout { flex-direction: column; } .viz { width: 100%; position: static; } }
+        .turn-row { padding: 7px 9px; border: 1px solid #2d333b; border-radius: 8px; margin: 6px 0; cursor: pointer; background: #0d1117; }
+        .turn-row.sel { border-color: #58a6ff; }
+        .turn-time { color: #8b98a5; font-size: 11px; margin-right: 8px; }
+        .turn-q { font-size: 13px; }
+        .turn-meta { display: block; color: #8b98a5; font-size: 11px; margin-top: 2px; }
+        .badge { display: inline-block; background: #21262d; border: 1px solid #30363d; border-radius: 10px; padding: 1px 8px; font-size: 11px; margin-left: 8px; }
+        .badge.ok { color: #3fb950; } .badge.bad { color: #f85149; }
+        .timeline { margin-top: 10px; border-top: 1px solid #2d333b; padding-top: 8px; }
+        .trace-step { font-size: 12px; padding: 5px 6px; border-radius: 6px; }
+        .trace-step:hover { background: #21262d; }
+        .t-time { color: #8b98a5; margin-right: 8px; } .t-actor { font-weight: 600; } .t-end { color: #58a6ff; } .t-detail { color: #c9d1d9; }
+        .kind-tool { color: #58a6ff; } .kind-model { color: #a371f7; } .kind-approval { color: #d29922; }
+        .kind-answer { color: #3fb950; } .kind-error { color: #f85149; } .kind-question { color: #79b8ff; }
+        svg text { font-family: inherit; }
+        .msg { padding: 10px 12px; border: 1px solid #2d333b; border-radius: 8px; margin: 8px 0; background: #161b22; }
+        .msg.user { border-color: #1f6feb; }
+        .journey-card { border: 1px dashed #30363d; border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: #0d1117; }
+        .journey-card.sel { border-color: #58a6ff; border-style: solid; }
+        .chip { display: inline-block; background: #21262d; border: 1px solid #30363d; border-radius: 10px; padding: 1px 8px; font-size: 11px; margin: 2px 4px 2px 0; }
+        .msg .assistant table { border-collapse: collapse; margin: 8px 0; }
+        .msg .assistant th, .msg .assistant td { border: 1px solid #2d333b; padding: 4px 8px; text-align: left; }
+        .msg .assistant th { background: #21262d; }
+    </style>
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

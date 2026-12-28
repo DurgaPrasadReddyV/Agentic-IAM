@@ -1,0 +1,46 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment & Secrets (never commit real credentials or tokens)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.jks
+secrets/
+
+# Local build / Python / Node artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+build/
+
+# Build output & IDE state (never commit)
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+
+# Local agent tooling & working notes (not part of the published repo)
+.agents/
+.scratch/
+
+# Logs & temporary exports
+aspire.config.json
+# AppHost settings may carry the OpenRouter key (OPENROUTER_API_KEY) — never commit
+src/AgenticIam.Demo.AppHost/appsettings.json
+# Same for the EvalHarness real-model evals (may hold the OpenRouter key)
+src/AgenticIam.EvalHarness/appsettings.json
+*.log
+*.tmp
+*.zip
