@@ -1,0 +1,56 @@
+Agentic IAM — console / log excerpt
+Captured from a local Aspire run of the demo (chat journey: Alice requests read-only Q4 finance warehouse access; Bob approves; ent-wh-read provisioned). Dashboard session tokens scrubbed; repetitive Aspire health-check debug lines omitted.
+
+=== AppHost startup (dotnet run output) ===
+🔐 Trusting certificates...
+Connecting to AppHost...
+Starting dashboard...
+
+     AppHost:  AgenticIam.Demo.AppHost.csproj
+   Dashboard:  https://localhost:59464/login?t=<session-token>
+        Logs:  C:\Users\dpven\.aspire\logs\cli_20261228T125805_d3441b28.log
+
+               Press CTRL+C to stop the AppHost and exit.
+
+=== Aspire CLI log (key lines) ===
+[2026-12-28 12:58:32.378] [INFO] [AppHost] Distributed application started. Press Ctrl+C to shut down.
+[2026-12-28 12:58:32.488] [INFO] [AppHost] Resource chat/chat-bkabwmmm changed state: Running
+[2026-12-28 12:58:34.088] [INFO] [AppHost] Resource 'chat' is ready.
+[2026-12-28 12:58:34.089] [INFO] [AppHost] ResourceReadyEvent for 'chat' completed.
+(... all 17 resources reach Running/ready the same way; see aspire-dashboard.png ...)
+
+=== PlatformCore host health (GET http://localhost:5150/healthz) ===
+{"status":"ok","service":"platform-core","authMode":"dev-header","journeyDefinitions":"1"}
+
+=== Provisioning service state (GET http://localhost:5108/state) ===
+{
+  "jobs": [
+    {
+      "id": "job-001",
+      "accessRequestId": "req-004",
+      "approvalToken": "tok-req-004-appr-100",
+      "mode": "grant",
+      "status": "executed",
+      "results": [
+        {
+          "entitlementId": "ent-wh-read",
+          "connectorType": "SQL",
+          "connectorAccountId": "sql-wh-alice",
+          "action": "assign",
+          "httpStatus": 200
+        }
+      ]
+    }
+  ]
+}
+
+=== Latest journey checkpoint events (PlatformCore checkpoints) ===
+journey=ee90fe0718c74b50a98c46a13bc1dd16 path=AccessRequest status=Completed phase=Terminal
+  #1 [Received] journey.received — path=AccessRequest; routedBy=llm-classifier; definition=iam-journey@1
+  #2 [Draft] context.enriched — Live demo-service context: Identity id-alice 'Alice Employee' kind=employee dept=Finance status=active manager=id-bob; Business Roles for id-alice: role-finance-analyst …
+  #3 [Draft] draft.completed — specialist=AccessRequest; summary=Draft recommendation for id-alice to receive read-only Warehouse Reader access to the finance warehouse.
+  #4 [ApprovalPending] approval.pending — planHash=c6fd80db22a77c4c5731438b93e723e5a680b9030a3b981238466727076552a4; requiredRole=manager; agentCritic=recorded
+  #5 [ApprovalPending] approval.granted — approver=id-bob; role=manager; planHash=c6fd80db22a77c4c5731438b93e723e5a680b9030a3b981238466727076552a4
+  #6 [Provision] provision.completed — demoAccessRequest=req-004; demoApproval=appr-100; provisioningJob=job-001; entitlements=ent-wh-read
+  #7 [Verify] verify.passed — estate matches approved plan
+  #8 [Terminal] journey.completed — planHash=c6fd80db22a77c4c5731438b93e723e5a680b9030a3b981238466727076552a4

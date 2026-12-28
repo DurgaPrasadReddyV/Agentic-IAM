@@ -16,7 +16,7 @@ for domain vocabulary see [`GLOSSARY.md`](../GLOSSARY.md).
 
 | Area | Contents |
 | :--- | :--- |
-| [assets/images/](assets/images/) | `agentic-iam-implementation.png` — the implemented PlatformCore architecture diagram shown in the root README (`agentic-iam-architecture.png` is an alternate version). |
+| [assets/images/](assets/images/) | `agentic-iam-implementation.png` — the implemented PlatformCore architecture diagram shown in the root README (`agentic-iam-architecture.png` is an alternate version). [screenshots/](assets/images/screenshots/) holds live-run captures (Aspire dashboard, chat approval/completion, state dashboards) plus `console-excerpt.txt`, shown in the root README visual tour. |
 
 ## Code & tests (not under `docs/`)
 

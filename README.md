@@ -105,6 +105,22 @@ flowchart TB
 
 ---
 
+## 📸 Visual Tour — the demo running
+
+Screenshots from a local Aspire run (real model via OpenRouter; *"I need read-only access to the Q4 finance warehouse"* as Alice, approved by Bob):
+
+| Aspire dashboard — all 17 resources Running | Chat UI — approval gate (manager) with pipeline interaction map |
+| :--- | :--- |
+| ![Aspire dashboard — 17 resources running](docs/assets/images/screenshots/aspire-dashboard.png) | ![Chat UI approval pending](docs/assets/images/screenshots/chat-approval-pending.png) |
+
+| Chat UI — journey Completed, `ent-wh-read` provisioned | State dashboard after provisioning (`job-001` / `req-004`) |
+| :--- | :--- |
+| ![Chat journey completed](docs/assets/images/screenshots/chat-journey-completed.png) | ![State dashboard after journey](docs/assets/images/screenshots/state-after-journey.png) |
+
+Console/log excerpt: [`console-excerpt.txt`](docs/assets/images/screenshots/console-excerpt.txt) — AppHost startup, Aspire resource-ready lines, PlatformCore health, provisioning state, and the checkpointed journey events for the run above. The pre-journey state dashboard is [`state-dashboard.png`](docs/assets/images/screenshots/state-dashboard.png) and the chat start screen is [`chat-ui.png`](docs/assets/images/screenshots/chat-ui.png), in the same folder.
+
+---
+
 ## 🔄 Core Enterprise IAM Flows Explained
 
 The architecture supports the **five major enterprise IAM platforms** plus cross-cutting security analytics, policy, audit, and integration flows:
@@ -172,9 +188,10 @@ agentic-iam/
 │   │   ├── architecture.md                          # Agentic platform deep dive + implemented PlatformCore map (§6)
 │   │   ├── iam-services.md                          # 9 domains, 5 platforms, 13 IAM microservices + implemented demo services (§7)
 │   │   └── request-flow-walkthrough.md            # 6 reference sequence diagrams + implemented read-only query (§7)
-│   └── assets/images/
-│       ├── agentic-iam-implementation.png           # Implemented PlatformCore architecture diagram (shown above)
-│       └── agentic-iam-architecture.png             # Alternate architecture diagram version
+│   ├── assets/images/
+│   │   ├── agentic-iam-implementation.png           # Implemented PlatformCore architecture diagram (shown above)
+│   │   ├── agentic-iam-architecture.png             # Alternate architecture diagram version
+│   │   └── screenshots/                             # Live-run screenshots (Aspire, Chat, state dashboards) + console excerpt
 ├── src/
 │   ├── AgenticIam.PlatformCore/                     # Production core library: Domain, Routing (intent router),
 │   │                                                #   ContextBuilder + PolicyRag (in-memory RAG store), Specialists (6), Workflow (MAF graph),
